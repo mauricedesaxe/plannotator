@@ -1,5 +1,5 @@
 import type { Origin } from "@plannotator/shared/agents";
-import type { PlannotatorConfig } from "@plannotator/shared/config";
+import { parseReviewAutoViewedLockEnv, type PlannotatorConfig } from "@plannotator/shared/config";
 import {
   composeReviewApprovedMessage,
   getReviewDeniedSuffix,
@@ -18,6 +18,8 @@ export interface ReviewOutput {
   decision: "approved" | "annotated" | "dismissed";
   /** The plaintext CLI output, excluding its final console newline. */
   message: string;
+  /** Present when the launcher locked auto-mark-viewed off (PLANNOTATOR_REVIEW_AUTO_VIEWED=0). */
+  autoViewedLocked?: true;
 }
 
 /**
@@ -38,6 +40,16 @@ export function reviewFeedbackWantsSuffix(result: {
 }
 
 export function buildReviewOutput(
+  result: ReviewOutcome,
+  origin: Origin | undefined,
+  config?: PlannotatorConfig,
+  env: NodeJS.ProcessEnv = process.env,
+): ReviewOutput {
+  const output = reviewDecisionOutput(result, origin, config);
+  return parseReviewAutoViewedLockEnv(env) ? { ...output, autoViewedLocked: true } : output;
+}
+
+function reviewDecisionOutput(
   result: ReviewOutcome,
   origin: Origin | undefined,
   config?: PlannotatorConfig,

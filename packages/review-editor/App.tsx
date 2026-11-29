@@ -187,7 +187,7 @@ import { useAutoViewed } from './hooks/useAutoViewed';
 import { useGroupByKind } from './hooks/useGroupByKind';
 import type { AllFilesLineTarget, AllFilesOrder } from './components/AllFilesCodeView';
 import { useReviewProgress } from './hooks/useReviewProgress';
-import { resolveDiffSwitchUnviews } from './utils/autoViewed';
+import { resolveAutoViewedSwitch, resolveDiffSwitchUnviews } from './utils/autoViewed';
 import { toggleAutoViewed } from './utils/autoViewedNotice';
 import { useAutoViewedNotice } from './hooks/useAutoViewedNotice';
 import { AutoViewedNotice } from './components/AutoViewedNotice';
@@ -712,6 +712,7 @@ const ReviewApp: React.FC = () => {
   const guideReachable = aiUIEnabled || hasSavedGuides;
   const guideVisible = guideReachable && guideOpen;
   const [gitUser, setGitUser] = useState<string | undefined>();
+  const [reviewAutoViewedLocked, setReviewAutoViewedLocked] = useState(false);
   const [isWSL, setIsWSL] = useState(false);
   const [reviewMode, setReviewMode] = useState<string | null>(null);
   const [diffType, setDiffType] = useState<string>('uncommitted');
@@ -2896,7 +2897,7 @@ const ReviewApp: React.FC = () => {
         snapshotId?: string;
         imageSizes?: ImageSizes;
         localDraftTarget?: string | null;
-        serverConfig?: Record<string, unknown> & { displayName?: string; gitUser?: string; autoUpdate?: boolean; autoUpdateEnv?: boolean; updateCheck?: boolean; updateCheckEnv?: boolean };
+        serverConfig?: Record<string, unknown> & { displayName?: string; gitUser?: string; reviewAutoViewedLocked?: boolean; autoUpdate?: boolean; autoUpdateEnv?: boolean; updateCheck?: boolean; updateCheckEnv?: boolean };
         autoUpdateNotice?: unknown;
         updateAvailable?: unknown; updateCheckFailing?: unknown;
         autoUpdateSupported?: boolean;
@@ -2907,6 +2908,8 @@ const ReviewApp: React.FC = () => {
         configStore.init(data.serverConfig);
         // gitUser drives the "Use git name" button in Settings; stays undefined (button hidden) when unavailable
         setGitUser(data.serverConfig?.gitUser);
+        // The launcher locked auto-mark-viewed off for this session (PLANNOTATOR_REVIEW_AUTO_VIEWED=0).
+        setReviewAutoViewedLocked(data.serverConfig?.reviewAutoViewedLocked === true);
         // Only the compiled CLI running the installer-managed binary offers the
         // toggle; OpenCode, Pi and dev runs send no autoUpdateSupported.
         setAutoUpdateSetting(data.autoUpdateSupported === true && typeof data.serverConfig?.autoUpdate === 'boolean' ? { env: data.serverConfig.autoUpdateEnv } : undefined);
@@ -3504,7 +3507,8 @@ const ReviewApp: React.FC = () => {
   // Auto-mark-viewed. The marker never decides anything the reviewer can't
   // undo: it only ADDS to viewedFiles, exactly like the `v` shortcut, and
   // gates nothing on submit.
-  const autoViewedEnabled = useConfigValue('reviewAutoViewed');
+  const autoViewedSwitch = resolveAutoViewedSwitch(useConfigValue('reviewAutoViewed'), reviewAutoViewedLocked);
+  const autoViewedEnabled = autoViewedSwitch.enabled;
   const markFilesViewed = useCallback((paths: string[]) => {
     // Auto-view re-reports files that are already checked; only persist the
     // ones this call actually changes.
@@ -6409,7 +6413,7 @@ const ReviewApp: React.FC = () => {
                 showStageControls={reviewShowStageControls}
                 onToggleShowStageControls={handleToggleReviewStageControls}
                 autoViewed={autoViewedEnabled}
-                onToggleAutoViewed={handleToggleAutoViewed}
+                onToggleAutoViewed={autoViewedSwitch.toggleable ? handleToggleAutoViewed : undefined}
                 controlsNotice={<AutoViewedNotice notice={autoViewedNotice.notice} onTurnOff={autoViewedNotice.turnOff} />}
                 onCopyRawDiff={handleCopyDiff}
                 canCopyRawDiff={!!diffData?.rawPatch}

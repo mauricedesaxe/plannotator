@@ -350,3 +350,13 @@ export function resolveDiffSwitchUnviews(input: {
     viewedFiles: input.viewedFiles,
   });
 }
+
+/**
+ * The on/off switch as the review page applies it. A launcher lock
+ * (serverConfig.reviewAutoViewedLocked) turns auto-mark-viewed off for the
+ * session and takes the toggle away; the reviewer's stored setting is left as
+ * it is for their other reviews.
+ */
+export function resolveAutoViewedSwitch(setting: boolean, locked: boolean): { enabled: boolean; toggleable: boolean } {
+  return { enabled: setting && !locked, toggleable: !locked };
+}

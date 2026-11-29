@@ -138,4 +138,20 @@ describe("direct review output", () => {
       ),
     );
   });
+
+  test("the --json output carries autoViewedLocked only when the launcher locked auto-mark-viewed off", () => {
+    const approved = { approved: true, feedback: "", annotations: [] };
+    const annotated = { approved: false, feedback: "Fix it.", annotations: [{ text: "Fix it." }] };
+    const dismissed = { exit: true, approved: false, feedback: "", annotations: [] };
+    for (const result of [approved, annotated, dismissed]) {
+      for (const value of ["0", "false"]) {
+        const output = buildReviewOutput(result, "amp", undefined, { PLANNOTATOR_REVIEW_AUTO_VIEWED: value });
+        expect(JSON.parse(JSON.stringify(output)).autoViewedLocked).toBe(true);
+      }
+      for (const env of [{}, { PLANNOTATOR_REVIEW_AUTO_VIEWED: "1" }, { PLANNOTATOR_REVIEW_AUTO_VIEWED: "true" }]) {
+        const output = buildReviewOutput(result, "amp", undefined, env);
+        expect("autoViewedLocked" in JSON.parse(JSON.stringify(output))).toBe(false);
+      }
+    }
+  });
 });

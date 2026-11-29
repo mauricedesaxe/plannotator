@@ -1829,6 +1829,7 @@ export function getServerConfig(
   agentToolEnabled?: boolean;
   packageChanges: { card: boolean; lookup: boolean; lookupEnv?: false };
   cookieHost?: CookieHostState;
+  reviewAutoViewedLocked?: true;
 } {
   const cfg = loadConfig();
   const packageLookupEnv = parsePackageLookupEnv();
@@ -1881,6 +1882,8 @@ export function getServerConfig(
     },
     // Settings' "Open Plannotator at plannotator.localhost" (#2184), only where the server says it is local.
     ...(options.cookieHost === true && { cookieHost: cookieHostState(cfg) }),
+    // The launcher locked auto-mark-viewed off for this session; the page hides the toggle and never auto-marks.
+    ...(parseReviewAutoViewedLockEnv() && { reviewAutoViewedLocked: true as const }),
   };
 }
 
@@ -2215,6 +2218,12 @@ export function parseUpdateCheckEnv(env: NodeJS.ProcessEnv = process.env): boole
   if (v === "1" || v === "true" || v === "on") return true;
   if (v === "0" || v === "false" || v === "off" || v === "disabled") return false;
   return undefined;
+}
+
+/** PLANNOTATOR_REVIEW_AUTO_VIEWED at `0` or `false` locks auto-mark-viewed off; no value turns it on. */
+export function parseReviewAutoViewedLockEnv(env: NodeJS.ProcessEnv = process.env): boolean {
+  const v = env.PLANNOTATOR_REVIEW_AUTO_VIEWED?.trim().toLowerCase();
+  return v === "0" || v === "false";
 }
 
 /**
