@@ -181,4 +181,39 @@ describe.if(hasDom)('PR description comments next to an attachment video', () =>
     const painted = [...host.querySelectorAll('[data-highlight-id="second-note"], [data-bind-id="second-note"]')].map(el => el.textContent).join('');
     expect(painted).toBe('Second note');
   });
+
+  test('HTML proof video sources and posters use the authenticated PR proxy before insertion', async () => {
+    const { AnnotatableDescription } = await import('./AnnotatableDescription');
+    const { ReviewStateProvider } = await import('../dock/ReviewStateContext');
+    const poster = 'https://github.com/user-attachments/assets/proof-poster';
+    const state = {
+      descriptionAnnotations: [],
+      selectedDescriptionAnnotationId: null,
+      onAddDescriptionAnnotation: () => {},
+      onSelectDescriptionAnnotation: () => {},
+      prMetadata: { platform: 'github', url: 'https://github.com/acme/widgets/pull/1' },
+    } as unknown as ReviewState;
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    const markdown = `<video controls src="${src}#t=5" poster="${poster}"><source src="${src}" type="video/mp4"></video>\n\n<video controls src="https://example.com/demo.mp4"></video>`;
+    await act(async () => {
+      root!.render(<ReviewStateProvider value={state}><AnnotatableDescription markdown={markdown} /></ReviewStateProvider>);
+    });
+    const video = host.querySelector('video');
+    expect(video?.getAttribute('src')).toBe(`${proxy}#t=5`);
+    expect(video?.querySelector('source')?.getAttribute('src')).toBe(proxy);
+    expect(video?.getAttribute('poster')).toBe(`/api/pr-artifact-content?${new URLSearchParams({ url: poster })}`);
+    expect(host.querySelectorAll('video')[1]?.getAttribute('src')).toBe('https://example.com/demo.mp4');
+    expect(video?.controls).toBe(true);
+    const gitlabState = {
+      ...state,
+      prMetadata: { platform: 'gitlab', url: 'https://gitlab.com/acme/widgets/-/merge_requests/1' },
+    } as unknown as ReviewState;
+    await act(async () => {
+      root!.render(<ReviewStateProvider value={gitlabState}><AnnotatableDescription markdown={markdown} /></ReviewStateProvider>);
+    });
+    expect(host.querySelector('video')?.getAttribute('src')).toBe(`${src}#t=5`);
+    expect(host.querySelector('video')?.getAttribute('poster')).toBe(poster);
+  });
 });
