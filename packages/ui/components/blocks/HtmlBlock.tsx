@@ -7,7 +7,7 @@ import { SourceLikeInlineContext } from "../InlineMarkdown";
 import { paintAuthorColors } from "../../utils/authorColorContrast";
 import { parseSrcset, serializeSrcset, type SrcsetCandidate } from "../../utils/srcset";
 import { getImageSrc, usesDefaultImageSrcResolver } from "../ImageThumbnail";
-import { UNAVAILABLE_IMAGE_CLASS, PreserveResolvedVideosContext, ResolvedResponsiveImagesContext, useImageResolver, type ImageResolver } from "../ImageResolverContext";
+import { UNAVAILABLE_IMAGE_CLASS, PreserveResolvedVideosContext, ResolvedResponsiveImagesContext, VideoSourceResolverContext, useImageResolver, type ImageResolver } from "../ImageResolverContext";
 import { isLocalLinkTarget, isNewTabClick, useLocalLinkMatch, useLocalLinkResolver, type LocalLinkResolver } from "../LocalLinkContext";
 import { sourceLineAttrs } from "../../utils/sourceLineAttrs";
 import { htmlBlockPlayer, htmlBlockPlayersIn, keepHtmlBlockPlayers, wireHtmlBlockPlayers } from "./htmlBlockMedia";
@@ -119,6 +119,16 @@ function resolveSrcset(srcset: string, resolveImage: ImageResolver): string | nu
     candidates.push({ url: src, descriptors });
   }
   return candidates.length > 0 ? serializeSrcset(candidates) : null;
+}
+
+function rewriteVideoUrls(root: ParentNode, resolveVideo: ((src: string) => string) | null): void {
+  if (!resolveVideo) return;
+  root.querySelectorAll('video[src], video source[src], video[poster]').forEach((media) => {
+    for (const attribute of ['src', 'poster']) {
+      const src = media.getAttribute(attribute);
+      if (src) media.setAttribute(attribute, resolveVideo(src));
+    }
+  });
 }
 
 const IMAGE_NOT_FOUND_TITLE = 'Image could not be loaded';
@@ -289,6 +299,7 @@ const HtmlBlockImpl: React.FC<HtmlBlockProps> = ({ block, imageBaseDir, onOpenLi
   const written = useRef<{ element: HTMLDivElement; html: string; resolveLocalLink: LocalLinkResolver | null; matchLocalLink: (href: string) => boolean } | null>(null);
   const resolveImage = useImageResolver();
   const preserveVideos = useContext(PreserveResolvedVideosContext);
+  const resolveVideo = useContext(VideoSourceResolverContext);
   const responsiveImages = useContext(ResolvedResponsiveImagesContext);
   const sanitized = React.useMemo(
     () => sanitizeBlockHtml(block.content),
@@ -315,6 +326,7 @@ const HtmlBlockImpl: React.FC<HtmlBlockProps> = ({ block, imageBaseDir, onOpenLi
       // there), then insert the result.
       const template = ref.current.ownerDocument.createElement('template');
       template.innerHTML = sanitized;
+      rewriteVideoUrls(template.content, resolveVideo);
       resolveHostMedia(template.content, ref.current.ownerDocument, resolveImage, preserveVideos, responsiveImages);
       const earlier = htmlBlockPlayersIn(ref.current);
       ref.current.replaceChildren(template.content);
@@ -324,6 +336,7 @@ const HtmlBlockImpl: React.FC<HtmlBlockProps> = ({ block, imageBaseDir, onOpenLi
       const template = ref.current.ownerDocument.createElement('template');
       template.innerHTML = sanitized;
       rewriteLocalMediaUrls(template.content, imageBaseDir);
+      rewriteVideoUrls(template.content, resolveVideo);
       const html = template.innerHTML;
       // Unchanged output (a callback changed identity): keep the live DOM, so
       // an open <details> stays open and a video keeps playing. A new link
@@ -342,7 +355,7 @@ const HtmlBlockImpl: React.FC<HtmlBlockProps> = ({ block, imageBaseDir, onOpenLi
       stopPlayers();
       stopColors();
     };
-  }, [sanitized, drawsNothing, imageBaseDir, onOpenLinkedDoc, onOpenCodeFile, onNavigateAnchor, resolveLocalLink, resolveImage, matchLocalLink, preserveVideos, responsiveImages]);
+  }, [sanitized, drawsNothing, imageBaseDir, onOpenLinkedDoc, onOpenCodeFile, onNavigateAnchor, resolveLocalLink, resolveImage, resolveVideo, matchLocalLink, preserveVideos, responsiveImages]);
   if (drawsNothing) {
     // Nothing the sanitizer kept is drawn (an embed, a script, a form with no
     // words): no gap in the page. The block keeps its id, so the document's

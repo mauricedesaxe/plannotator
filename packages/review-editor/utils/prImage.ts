@@ -26,6 +26,14 @@ export function prImageSrc(src: string): string {
   return isGitHubAttachmentUrl(src) ? artifactContentProxyUrl(new URL(src).href) : src;
 }
 
+export function prVideoSrc(src: string): string {
+  if (!isGitHubAttachmentUrl(src)) return src;
+  const url = new URL(src);
+  const fragment = url.hash;
+  url.hash = '';
+  return `${artifactContentProxyUrl(url.href)}${fragment}`;
+}
+
 /**
  * A `srcset` with each candidate URL passed through `prImageSrc`, descriptors
  * kept, so a `<picture>`'s dark-mode `<source>` loads through the proxy too.

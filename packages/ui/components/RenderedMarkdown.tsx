@@ -3,7 +3,7 @@ import type { Block } from '../types';
 import { parseMarkdownToBlocks, groupBlocks, computeListIndices } from '../utils/parser';
 import { BlockRenderer } from './BlockRenderer';
 import { LocalLinkContext, type LocalLinkResolver } from './LocalLinkContext';
-import { ImageResolverContext, PreserveResolvedVideosContext, ResolvedResponsiveImagesContext, type ImageResolver } from './ImageResolverContext';
+import { ImageResolverContext, PreserveResolvedVideosContext, ResolvedResponsiveImagesContext, VideoSourceResolverContext, type ImageResolver } from './ImageResolverContext';
 import { SoftLineBreaksContext } from './InlineMarkdown';
 import { buildHeadingSlugMap } from '../utils/slugify';
 import { FootnoteList, FootnoteProvider, useFootnotes } from './footnotes/Footnotes';
@@ -38,6 +38,8 @@ export interface RenderedMarkdownProps {
   resolveImage?: ImageResolver;
   /** Preserve raw HTML videos when the image resolver is only a URL rewriter. */
   preserveVideos?: boolean;
+  /** Rewrite preserved HTML video src, source src, and poster URLs before they load. */
+  resolveVideo?: (src: string) => string;
   /** With `resolveImage`: keep raw HTML's `<picture><source>` and `srcset`, each candidate resolved (see ResolvedResponsiveImagesContext). */
   responsiveImages?: boolean;
   /** Optional host rendering for paragraphs; the fallback keeps the standard renderer. */
@@ -66,6 +68,7 @@ export const RenderedMarkdown: React.FC<RenderedMarkdownProps> = ({
   resolveLocalLink,
   resolveImage,
   preserveVideos = false,
+  resolveVideo,
   responsiveImages = false,
   renderParagraph,
   headingAnchors = false,
@@ -113,6 +116,9 @@ export const RenderedMarkdown: React.FC<RenderedMarkdownProps> = ({
   }
   if (preserveVideos) {
     body = <PreserveResolvedVideosContext.Provider value={true}>{body}</PreserveResolvedVideosContext.Provider>;
+  }
+  if (resolveVideo) {
+    body = <VideoSourceResolverContext.Provider value={resolveVideo}>{body}</VideoSourceResolverContext.Provider>;
   }
   if (responsiveImages) {
     body = <ResolvedResponsiveImagesContext.Provider value={true}>{body}</ResolvedResponsiveImagesContext.Provider>;

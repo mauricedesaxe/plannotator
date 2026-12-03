@@ -59,6 +59,9 @@ export const UNAVAILABLE_IMAGE_CLASS =
 /** Trusted hosts may preserve videos while resolving only image URLs. */
 export const PreserveResolvedVideosContext = createContext(false);
 
+/** Optional URL rewriter for preserved HTML video sources and posters, before DOM insertion. */
+export const VideoSourceResolverContext = createContext<((src: string) => string) | null>(null);
+
 /**
  * With a resolver, keep `<picture><source>` and `<img srcset>` in raw HTML and
  * pass each `srcset` candidate URL through the resolver, instead of dropping

@@ -4,7 +4,7 @@ import { RenderedMarkdown } from '@plannotator/ui/components/RenderedMarkdown';
 import { InlineImageTagsContext } from '@plannotator/ui/components/ImageResolverContext';
 import { CommentPopover } from '@plannotator/ui/components/CommentPopover';
 import { useAnnotationHighlighter } from '@plannotator/ui/hooks/useAnnotationHighlighter';
-import { forgejoImageHandling, proxiesGitHubImages, resolvePRImage } from '../utils/prImage';
+import { forgejoImageHandling, prVideoSrc, proxiesGitHubImages, resolvePRImage } from '../utils/prImage';
 import { useReviewState } from '../dock/ReviewStateContext';
 import { renderPRDescriptionVideo } from './PRDescriptionVideo';
 import { PRMediaScope } from './PRMediaScope';
@@ -78,6 +78,7 @@ export const AnnotatableDescription = React.memo(function AnnotatableDescription
             resolveImage={resolveImage}
             renderParagraph={proxiedImages ? renderPRDescriptionVideo : undefined}
             preserveVideos
+            resolveVideo={proxiedImages ? prVideoSrc : undefined}
             responsiveImages
           />
         </InlineImageTagsContext.Provider>

@@ -107,6 +107,17 @@ describe.if(hasDom)('RenderedMarkdown host seams (DOM)', () => {
     expect(inert?.getAttribute('title')).toBe('From the outer host');
   });
 
+  test('a video resolver also works without an image resolver, and is opt-in', async () => {
+    const markdown = '<video controls src="https://cdn.test/demo.mp4" poster="https://cdn.test/poster.png"><source src="https://cdn.test/demo.webm"></video>';
+    const rewritten = await render(<RenderedMarkdown markdown={markdown} resolveVideo={(src) => `/proxy?url=${encodeURIComponent(src)}`} />);
+    expect(rewritten.querySelector('video')?.getAttribute('src')).toBe('/proxy?url=https%3A%2F%2Fcdn.test%2Fdemo.mp4');
+    expect(rewritten.querySelector('source')?.getAttribute('src')).toBe('/proxy?url=https%3A%2F%2Fcdn.test%2Fdemo.webm');
+    expect(rewritten.querySelector('video')?.getAttribute('poster')).toBe('/proxy?url=https%3A%2F%2Fcdn.test%2Fposter.png');
+    const unchanged = await render(<RenderedMarkdown markdown={markdown} />);
+    expect(unchanged.querySelector('video')?.getAttribute('src')).toBe('https://cdn.test/demo.mp4');
+    expect(unchanged.querySelector('source')?.getAttribute('src')).toBe('https://cdn.test/demo.webm');
+  });
+
   test('an unavailable link\'s `after` (deprecated) is still drawn right after the inert link, with its tooltip', async () => {
     const el = await render(
       <LocalLinkContext.Provider value={() => ({ kind: 'unavailable', title: 'Not here', after: <button data-after-control="">Open</button> })}>
